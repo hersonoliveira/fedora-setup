@@ -1,0 +1,53 @@
+- name: Ensure Microsoft VS Code repository is added
+  ansible.builtin.rpm_key:
+    key: https://packages.microsoft.com/keys/microsoft.asc
+    state: present
+
+- name: Add VS Code repo
+  become: true
+  ansible.builtin.yum_repository:
+    name: vscode
+    description: Visual Studio Code
+    baseurl: https://packages.microsoft.com/yumrepos/vscode
+    enabled: true
+    gpgcheck: true
+    gpgkey: https://packages.microsoft.com/keys/microsoft.asc
+
+- name: Add zsh-autosuggestions repository
+  become: true
+  ansible.builtin.yum_repository:
+    name: zsh-autosuggestions
+    description: "zsh-autosuggestions repository"
+    file: zsh-autosuggestions
+    baseurl: https://download.opensuse.org/repositories/shells:zsh-users:zsh-autosuggestions/Fedora_Rawhide/
+    gpgcheck: true
+    gpgkey: https://download.opensuse.org/repositories/shells:zsh-users:zsh-autosuggestions/Fedora_Rawhide/repodata/repomd.xml.key
+    enabled: true
+
+- name: Install DNF packages
+  become: true
+  ansible.builtin.dnf:
+    name:
+      - zsh
+      - code
+      - zsh-autosuggestions
+    state: present
+
+- name: Change default shell to Zsh
+  become: true
+  ansible.builtin.user:
+    name: "{{ lookup('env', 'USER') }}"
+    shell: /bin/zsh
+
+- name: Install Oh My Zsh
+  become: false
+  ansible.builtin.shell: >
+    sh -c "$(curl -fsSL https://raw.githubusercontent.com/ohmyzsh/ohmyzsh/master/tools/install.sh)" "" --unattended
+  args:
+    creates: "{{ lookup('env', 'HOME') }}/.oh-my-zsh"
+
+- name: Enable zsh-autosuggestions in .zshrc
+  ansible.builtin.lineinfile:
+    path: "{{ ansible_env.HOME }}/.zshrc"
+    line: "source /usr/share/zsh-autosuggestions/zsh-autosuggestions.zsh"
+    backup: true
